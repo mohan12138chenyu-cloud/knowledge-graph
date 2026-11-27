@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="数字电路与逻辑设计课程知识图谱">
+  <title>数字电路与逻辑设计</title>
+  <style>
+    :root {
+      color-scheme: light;
+      background: #eaf1fb;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+    }
+
+    body { margin: 0; overflow: hidden; }
+    main { position: fixed; inset: 0; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas.is-over-node { cursor: pointer; }
+    canvas.is-dragging { cursor: grabbing; }
+    canvas:focus-visible { outline: 2px solid #617fc7; outline-offset: -3px; }
+
+    .reset-layout {
+      position: absolute;
+      z-index: 1;
+      top: 12px;
+      right: 12px;
+      padding: 8px 12px;
+      border: 1px solid #bfcee6;
+      border-radius: 8px;
+      color: #2c496f;
+      background: #fbfdff;
+      font: inherit;
+      font-size: .875rem;
+      cursor: pointer;
+    }
+
+    .reset-layout:hover { background: #f0f5fd; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="visually-hidden">数字电路与逻辑设计</h1>
+    <p id="graph-help" class="visually-hidden">
+      悬停高亮节点所在分支，点按可固定高亮，点击空白或按 Esc 取消。
+      拖动节点可重新摆放，按住 Shift 拖动可移动整个分支。拖动空白处或按方向键平移，
+      滚轮、双指或加减键缩放。方括号键可逐个切换高亮节点，按零键恢复全图视角。
+    </p>
+    <canvas id="graph" tabindex="0" role="img"
+      aria-label="数字电路与逻辑设计知识图谱，包含数制与编码、逻辑代数基础、组合逻辑电路、触发器、时序逻辑电路的分析和设计、脉冲波形的产生与整形六个分支"
+      aria-describedby="graph-help">数字电路与逻辑设计课程知识图谱。</canvas>
+    <button id="reset-layout" class="reset-layout" type="button" hidden>恢复原布局</button>
+  </main>
+
+  <script>
+    // Excel row number, parent row number, original label, reference x and y.
+    const rows = [
+      [0, null, "数字电路与逻辑设计", 895, 642],
+      [3, 0, "数制与编码", 962, 460],
+      [4, 3, "数字逻辑电路概述", 971, 263],
+      [5, 3, "数制", 933, 255],
+      [6, 5, "进位计数制", 968, 65],
+      [7, 5, "几种常用的数制", 1012, 69],
+      [8, 5, "不同进位计数2制之间的转换", 1054, 83],
+      [9, 3, "编码", 1082, 303],
+      [10, 9, "二-十进制编码（BCD码）", 1137, 113],
+      [11, 9, "可靠性编码", 1176, 134],
+      [12, 9, "字符代码", 1212, 156],
+      [13, 3, "带符号数的表示及运算", 1116, 323],
+      [14, 0, "逻辑代数基础", 1085, 601],
+      [15, 14, "逻辑代数的基本运算", 1175, 374],
+      [16, 15, "逻辑函数的概念", 1300, 224],
+      [17, 15, "三种基本逻辑运算", 1332, 256],
+      [18, 14, "逻辑代数的公式和规则", 1236, 457],
+      [19, 18, "逻辑代数公式", 1383, 326],
+      [20, 18, "化简公式", 1405, 364],
+      [21, 18, "三个重要规则", 1425, 403],
+      [22, 14, "复合逻辑和逻辑门", 1275, 565],
+      [23, 22, "常用复合逻辑运算和复合门", 1455, 485],
+      [24, 22, "常用逻辑门的等效符号", 1465, 529],
+      [25, 22, "集电极开路门和三态逻辑门", 1472, 573],
+      [26, 14, "逻辑函数表达式的常用形式", 1282, 669],
+      [27, 26, "实现逻辑函数表达式的常用形式", 1476, 661],
+      [28, 26, "逻辑函数的两种标准形式", 1473, 705],
+      [29, 14, "逻辑函数的化简方法", 1261, 770],
+      [30, 29, "代数化简法", 1458, 791],
+      [31, 29, "卡诺图化简法", 1445, 833],
+      [32, 29, "无关项逻辑函数及其化简", 1428, 874],
+      [33, 0, "组合逻辑电路", 1009, 800],
+      [34, 33, "组合逻辑电路分析", 1228, 840],
+      [35, 33, "组合逻辑电路设计", 1207, 872],
+      [36, 35, "组合逻辑电路设计举例", 1375, 970],
+      [37, 35, "多输出组合逻辑电路的设计", 1349, 1006],
+      [38, 33, "常用中规模组合逻辑器件及其应用", 1111, 965],
+      [39, 38, "译码器", 1289, 1069],
+      [40, 38, "编码器", 1255, 1099],
+      [41, 38, "数据选择器", 1220, 1124],
+      [42, 38, "加法器", 1183, 1147],
+      [43, 38, "数值比较器", 1143, 1168],
+      [44, 33, "组合逻辑电路中的竞争与冒险", 978, 1023],
+      [45, 44, "竞争与冒险", 1061, 1198],
+      [46, 44, "冒险的判别", 1019, 1212],
+      [47, 44, "冒险的消除", 975, 1218],
+      [48, 0, "触发器", 812, 817],
+      [49, 48, "基本RS触发器", 862, 1030],
+      [50, 49, "基本RS触发器的构成及工作原理", 888, 1223],
+      [51, 49, "基本RS触发器的描述方法", 842, 1221],
+      [52, 49, "基本RS触发器的应用举例", 800, 1215],
+      [53, 48, "钟控触发器", 761, 1005],
+      [54, 53, "常用的钟控触发器", 715, 1195],
+      [55, 53, "钟控触发器存在的空翻现象", 674, 1180],
+      [56, 48, "主从触发器和边沿触发器", 683, 967],
+      [57, 56, "主从触发器", 595, 1141],
+      [58, 56, "边沿触发器", 558, 1116],
+      [59, 48, "触发器的逻辑符号及时序图", 615, 910],
+      [60, 59, "触发器的逻辑符号", 491, 1060],
+      [61, 59, "触发器的时序图", 460, 1028],
+      [62, 0, "时序逻辑电路的分析和设计", 704, 609],
+      [63, 62, "时序逻辑电路的基本概念", 562, 840],
+      [64, 63, "时序逻辑电路的结构", 407, 958],
+      [65, 63, "时序逻辑电路的分析", 384, 920],
+      [66, 62, "同步时序逻辑电路的分析", 525, 760],
+      [67, 66, "同步时序逻辑电路的一般分析过程", 349, 840],
+      [68, 66, "同步时序逻辑电路的分析举例", 335, 798],
+      [69, 62, "异步时序逻辑电路的分析方法", 512, 703],
+      [70, 62, "同步时序逻辑电路的设计方法", 508, 645],
+      [71, 70, "建立原始状态图或状态表", 318, 710],
+      [72, 70, "状态化简", 315, 668],
+      [73, 70, "状态分配", 315, 623],
+      [74, 70, "同步时序逻辑电路的设计举例", 317, 580],
+      [75, 62, "集成计数器", 529, 514],
+      [76, 75, "常用的集成计数器", 333, 493],
+      [77, 75, "任意模值计数器", 346, 452],
+      [78, 75, "分频器与计数器的关系", 362, 411],
+      [79, 62, "集成寄存器", 576, 424],
+      [80, 79, "寄存器和移位寄存器", 403, 332],
+      [81, 79, "集成移位寄存器构成移位型计数器", 428, 296],
+      [82, 62, "中规模时序电路的综合应用", 644, 347],
+      [83, 82, "序列信号检测器", 485, 230],
+      [84, 82, "序列信号发生器", 517, 200],
+      [85, 82, "简单数字滤波电路设计", 553, 172],
+      [86, 0, "脉冲波形的产生与整形", 836, 458],
+      [87, 86, "555定时器及其应用", 730, 291],
+      [88, 87, "555定时器的结构与功能", 627, 126],
+      [89, 87, "555定时器的典型应用", 667, 107],
+      [90, 86, "集成单稳态触发器", 777, 272],
+      [91, 86, "石英晶体振荡器", 827, 260],
+      [92, 91, "石英晶体", 749, 78],
+      [93, 91, "逻辑门构成的晶体振荡电路", 793, 70],
+      [94, 91, "集成晶体振荡器", 836, 64],
+    ];
+
+    const reference = { width: 1764, height: 1280, centerX: 895, centerY: 642 };
+    const branchStyles = new Map([
+      [3,  { fill: "#e2a2c8", rim: "#c98aaf", line: "#cc89b1" }],
+      [14, { fill: "#ecab94", rim: "#ce917d", line: "#dca08c" }],
+      [33, { fill: "#93c7a6", rim: "#72ae8b", line: "#81b697" }],
+      [48, { fill: "#89c8d2", rim: "#6eafbc", line: "#79b7c5" }],
+      [62, { fill: "#9cc3e9", rim: "#7da9d3", line: "#8ab5df" }],
+      [86, { fill: "#a6b3ee", rim: "#8898d9", line: "#94a4e3" }],
+    ]);
+
+    // Prefer the positions in the reference when there is room for the label.
+    const centeredLabels = new Set([3, 5, 14, 33, 48]);
+    const labelsOnLeft = new Set([9, 15, 18, 22, 26, 29, 35, 38, 44]);
+    const labelsOnRight = new Set([59, 63, 66, 70, 75, 79, 82, 87]);
+
+    const graph = new Map();
+    for (const [id, parentId, label, x, y] of rows) {
+      const parent = graph.get(parentId);
+      const level = parent ? parent.level + 1 : 0;
+      const style = level === 1 ? branchStyles.get(id) : parent?.style;
+      const node = { id, parent, label, x, y, level, style, children: [] };
+      graph.set(id, node);
+      parent?.children.push(node);
+    }
+
+    const canvas = document.querySelector("#graph");
+    const ctx = canvas.getContext("2d");
+    const resetLayoutButton = document.querySelector("#reset-layout");
+    const fontFamily = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", sans-serif';
+    const viewport = { width: 0, height: 0, pixelRatio: 1, fit: 1 };
+    const view = { zoom: 1, x: 0, y: 0 };
+    const pointers = new Map();
+    let hoveredNode = null;
+    let pinnedNode = null;
+    let dragMoved = false;
+    let dragTargets = [];
+    let layoutDirty = false;
+    let frame = 0;
+
+    function drawEdge(node, emphasized) {
+      const from = node.parent;
+      const origin = from.parent || from;
+      const dx = node.x - from.x;
+      const dy = node.y - from.y;
+      const length = Math.hypot(dx, dy);
+      const outwardX = from.x - origin.x;
+      const outwardY = from.y - origin.y;
+      const outwardLength = Math.hypot(outwardX, outwardY) || length || 1;
+      const bend = node.level === 1 ? 0.045 : 0;
+      const controlX = from.x + dx * 0.28 + (outwardX / outwardLength) * length * 0.22 + dy * bend;
+      const controlY = from.y + dy * 0.28 + (outwardY / outwardLength) * length * 0.22 - dx * bend;
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.bezierCurveTo(
+        controlX, controlY,
+        node.x - dx * 0.30 + dy * bend, node.y - dy * 0.30 - dx * bend,
+        node.x, node.y,
+      );
+      ctx.strokeStyle = node.style.line;
+      ctx.globalAlpha = emphasized ? 0.47 : 0.055;
+      ctx.lineWidth = node.level === 1 ? 3.7 : 3;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function nodeRadius(node) {
+      return [46, 22, 13.4, 9.5][node.level];
+    }
+
+    function drawNode(node) {
+      const { x, y, level, style } = node;
+      const radius = nodeRadius(node);
+      ctx.beginPath();
+      if (level === 1) {
+        ctx.roundRect(x - radius, y - radius, radius * 2, radius * 2, 10);
+      } else {
+        ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = style?.fill || "#6489e5";
+      ctx.fill();
+      ctx.strokeStyle = style?.rim || "#6989df";
+      ctx.lineWidth = level === 1 ? 2.4 : 1.6;
+      ctx.stroke();
+    }
+
+    function drawCourseTitle(node) {
+      ctx.textAlign = "center";
+      ctx.font = `900 39px ${fontFamily}`;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#809de0";
+      ctx.lineWidth = 3.8;
+      ctx.fillStyle = "#ffffff";
+      const lines = ["数字电路与", "逻辑设计"];
+      for (const [index, line] of lines.entries()) {
+        const y = node.y - 19 + index * 40;
+        ctx.strokeText(line, node.x, y);
+        ctx.fillText(line, node.x, y);
+      }
+    }
+
+    function labelFont(node) {
+      return `${node.level === 1 ? 700 : 400} 16px ${fontFamily}`;
+    }
+
+    const labelNodes = [...graph.values()].filter(node => node.parent).sort((a, b) => a.level - b.level);
+    const labelWidths = new Map(labelNodes.map(node => {
+      ctx.font = labelFont(node);
+      return [node, ctx.measureText(node.label).width + 4];
+    }));
+
+    function placeLabels() {
+      const placed = new Map();
+      const occupied = [];
+      for (const node of graph.values()) {
+        const radius = nodeRadius(node);
+        const halfWidth = node.parent ? radius + 1 : 104;
+        occupied.push({ node, left: node.x - halfWidth, right: node.x + halfWidth,
+          top: node.y - radius, bottom: node.y + radius });
+      }
+
+      for (const node of labelNodes) {
+        const width = labelWidths.get(node);
+        const gap = nodeRadius(node) + 8;
+        const onLeft = labelsOnLeft.has(node.id) ||
+          (node.x < reference.centerX && !labelsOnRight.has(node.id));
+        const sides = onLeft ? [-1, 1] : [1, -1];
+        const candidates = [];
+        if (centeredLabels.has(node.id)) candidates.push([node.x, node.y, "center"]);
+        for (const side of sides) candidates.push([node.x + gap * side, node.y, side < 0 ? "right" : "left"]);
+        for (let offset = 22; offset <= 110; offset += 22) {
+          for (const dy of [-offset, offset]) {
+            candidates.push([node.x, node.y + dy, "center"]);
+            for (const side of sides) {
+              candidates.push([node.x + gap * side, node.y + dy, side < 0 ? "right" : "left"]);
+            }
+          }
+        }
+        const positions = candidates.map(([x, y, align]) => {
+          const left = x - (align === "center" ? width / 2 : align === "right" ? width : 0);
+          return { x, y, align, left, right: left + width, top: y - 10, bottom: y + 10 };
+        });
+        const fits = box => occupied.every(other => other.node === node || box.right <= other.left ||
+          box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom);
+        const position = positions.find(box =>
+          box.left >= 8 && box.right <= reference.width - 8 &&
+          box.top >= 8 && box.bottom <= reference.height - 8 && fits(box),
+        ) || positions.find(fits) || positions[0];
+        placed.set(node, position);
+        occupied.push(position);
+      }
+      return placed;
+    }
+
+    let labelPositions = placeLabels();
+
+    function drawLabel(node) {
+      const { x, y, align, left, right } = labelPositions.get(node);
+      if (Math.abs(y - node.y) > 22) {
+        const side = Math.sign(y - node.y);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y + side * (nodeRadius(node) + 2));
+        ctx.lineTo(Math.max(left + 5, Math.min(right - 5, node.x)), y - side * 12);
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = "#78859a";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.textAlign = align;
+      ctx.font = labelFont(node);
+      ctx.fillStyle = "#232933";
+      ctx.fillText(node.label, x, y);
+    }
+
+    function draw() {
+      frame = 0;
+      if (layoutDirty) {
+        labelPositions = placeLabels();
+        layoutDirty = false;
+      }
+      const { pixelRatio, width, height, fit } = viewport;
+      const scale = fit * view.zoom;
+
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate(width / 2 + view.x, height / 2 + view.y);
+      ctx.scale(scale, scale);
+      ctx.translate(-reference.width / 2, -reference.height / 2);
+
+      const focus = hoveredNode || pinnedNode;
+      const highlighted = focus ? focusBranch(focus) : null;
+      const isEmphasized = node => !highlighted || highlighted.has(node);
+      for (const node of graph.values()) {
+        if (node.parent) drawEdge(node, isEmphasized(node) && isEmphasized(node.parent));
+      }
+      for (const node of graph.values()) {
+        ctx.globalAlpha = isEmphasized(node) ? 1 : 0.11;
+        drawNode(node);
+      }
+      ctx.textBaseline = "middle";
+      for (const node of graph.values()) {
+        if (!node.parent) continue;
+        ctx.globalAlpha = isEmphasized(node) ? 1 : 0.085;
+        drawLabel(node);
+      }
+      ctx.globalAlpha = 1;
+      drawCourseTitle(graph.get(0));
+    }
+
+    function scheduleDraw() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      viewport.width = canvas.clientWidth;
+      viewport.height = canvas.clientHeight;
+      viewport.pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+      viewport.fit = Math.min(viewport.width / reference.width, viewport.height / reference.height);
+      canvas.width = Math.round(viewport.width * viewport.pixelRatio);
+      canvas.height = Math.round(viewport.height * viewport.pixelRatio);
+      scheduleDraw();
+    }
+
+    function zoomAt(x, y, factor) {
+      const next = Math.max(0.75, Math.min(7, view.zoom * factor));
+      const change = next / view.zoom;
+      const offsetX = x - viewport.width / 2;
+      const offsetY = y - viewport.height / 2;
+      view.x = offsetX - (offsetX - view.x) * change;
+      view.y = offsetY - (offsetY - view.y) * change;
+      view.zoom = next;
+      hoveredNode = null;
+      scheduleDraw();
+    }
+
+    function resetView() {
+      Object.assign(view, { zoom: 1, x: 0, y: 0 });
+      hoveredNode = null;
+      pinnedNode = null;
+      canvas.classList.remove("is-over-node");
+      scheduleDraw();
+    }
+
+    function resetLayout() {
+      for (const [id, , , x, y] of rows) Object.assign(graph.get(id), { x, y });
+      layoutDirty = true;
+      resetLayoutButton.hidden = true;
+      resetView();
+      canvas.focus({ preventScroll: true });
+    }
+
+    function branchNodes(node) {
+      return [node, ...node.children.flatMap(branchNodes)];
+    }
+
+    function focusBranch(node) {
+      const branch = new Set(branchNodes(node));
+      for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) branch.add(ancestor);
+      return branch;
+    }
+
+    function nodeAt(x, y) {
+      const scale = viewport.fit * view.zoom;
+      if (scale <= 0) return null;
+      const graphX = (x - viewport.width / 2 - view.x) / scale + reference.width / 2;
+      const graphY = (y - viewport.height / 2 - view.y) / scale + reference.height / 2;
+      let nearestNode = null;
+      let bestDistance = Infinity;
+      for (const node of graph.values()) {
+        const distance = Math.hypot(node.x - graphX, node.y - graphY);
+        if (distance <= Math.max(nodeRadius(node) + 3, 8 / scale) && distance < bestDistance) {
+          nearestNode = node;
+          bestDistance = distance;
+        }
+      }
+      if (nearestNode) return nearestNode;
+      for (const [node, { left, right, top, bottom }] of labelPositions) {
+        if (graphX >= left && graphX <= right && graphY >= top && graphY <= bottom) return node;
+      }
+      return null;
+    }
+
+    function trackHover(x, y) {
+      const next = nodeAt(x, y);
+      canvas.classList.toggle("is-over-node", Boolean(next));
+      if (hoveredNode === next) return;
+      hoveredNode = next;
+      scheduleDraw();
+    }
+
+    function pinNode(node) {
+      pinnedNode = node;
+      hoveredNode = null;
+      scheduleDraw();
+    }
+
+    function pinch() {
+      const [a, b] = pointers.values();
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(b.x - a.x, b.y - a.y) };
+    }
+
+    canvas.addEventListener("wheel", event => {
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.height : 1;
+      zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.002));
+    }, { passive: false });
+
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      if (!pointers.size) {
+        dragMoved = false;
+        const node = nodeAt(event.clientX, event.clientY);
+        dragTargets = node ? (event.shiftKey ? branchNodes(node) : [node]) : [];
+      }
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size > 1) {
+        dragMoved = true;
+        dragTargets = [];
+      }
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", event => {
+      const point = { x: event.clientX, y: event.clientY };
+      const previous = pointers.get(event.pointerId);
+      if (!previous) {
+        if (!pointers.size && event.pointerType === "mouse") trackHover(point.x, point.y);
+        return;
+      }
+      if (!dragMoved && Math.hypot(point.x - previous.x, point.y - previous.y) < 5) return;
+      dragMoved = true;
+      canvas.classList.add("is-dragging");
+      const before = pointers.size >= 2 ? pinch() : null;
+      pointers.set(event.pointerId, point);
+      if (before) {
+        const after = pinch();
+        if (before.distance > 0 && after.distance > 0) {
+          zoomAt(before.x, before.y, after.distance / before.distance);
+        }
+        view.x += after.x - before.x;
+        view.y += after.y - before.y;
+      } else {
+        const dx = point.x - previous.x;
+        const dy = point.y - previous.y;
+        const scale = viewport.fit * view.zoom;
+        if (dragTargets.length && scale > 0) {
+          for (const node of dragTargets) {
+            node.x += dx / scale;
+            node.y += dy / scale;
+          }
+          layoutDirty = true;
+          resetLayoutButton.hidden = false;
+        } else {
+          view.x += dx;
+          view.y += dy;
+        }
+      }
+      hoveredNode = null;
+      scheduleDraw();
+    });
+
+    function endPointer(event) {
+      pointers.delete(event.pointerId);
+      if (!pointers.size) {
+        canvas.classList.remove("is-dragging");
+        dragTargets = [];
+      }
+    }
+
+    canvas.addEventListener("pointerup", event => {
+      const wasTracked = pointers.has(event.pointerId);
+      endPointer(event);
+      if (!wasTracked || pointers.size) return;
+      if (dragMoved) {
+        if (event.pointerType === "mouse") trackHover(event.clientX, event.clientY);
+        return;
+      }
+      const node = nodeAt(event.clientX, event.clientY);
+      pinNode(node === pinnedNode ? null : node);
+    });
+    canvas.addEventListener("pointercancel", endPointer);
+    canvas.addEventListener("lostpointercapture", endPointer);
+    canvas.addEventListener("pointerleave", () => {
+      hoveredNode = null;
+      canvas.classList.remove("is-over-node");
+      scheduleDraw();
+    });
+    canvas.addEventListener("dblclick", resetView);
+
+    canvas.addEventListener("keydown", event => {
+      const directions = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+      const direction = directions[event.key];
+      if (direction) {
+        view.x += direction[0];
+        view.y += direction[1];
+        scheduleDraw();
+      } else if (event.key === "+" || event.key === "=" || event.key === "-") {
+        zoomAt(viewport.width / 2, viewport.height / 2, event.key === "-" ? 1 / 1.2 : 1.2);
+      } else if (event.key === "0" || event.key === "Home") {
+        resetView();
+      } else if (event.key === "[" || event.key === "]") {
+        const nodes = [...graph.values()];
+        const current = nodes.indexOf(hoveredNode || pinnedNode || graph.get(0));
+        const step = event.key === "]" ? 1 : -1;
+        pinNode(nodes[(current + step + nodes.length) % nodes.length]);
+      } else {
+        return;
+      }
+      event.preventDefault();
+    });
+
+    resetLayoutButton.addEventListener("click", resetLayout);
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape" && (pinnedNode || hoveredNode)) pinNode(null);
+    });
+    window.addEventListener("resize", resize);
+    resize();
+  </script>
+</body>
+</html>
