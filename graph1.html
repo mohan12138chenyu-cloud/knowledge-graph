@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="图像处理与机器视觉课程知识图谱">
+  <title>图像处理与机器视觉</title>
+  <style>
+    :root {
+      color-scheme: light;
+      background: #eaf1fb;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+    }
+
+    body { margin: 0; overflow: hidden; }
+    main { position: fixed; inset: 0; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas.is-over-node { cursor: pointer; }
+    canvas.is-dragging { cursor: grabbing; }
+    canvas:focus-visible { outline: 2px solid #617fc7; outline-offset: -3px; }
+
+    .reset-layout {
+      position: absolute;
+      z-index: 1;
+      top: 12px;
+      right: 12px;
+      padding: 8px 12px;
+      border: 1px solid #bfcee6;
+      border-radius: 8px;
+      color: #2c496f;
+      background: #fbfdff;
+      font: inherit;
+      font-size: .875rem;
+      cursor: pointer;
+    }
+
+    .reset-layout:hover { background: #f0f5fd; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="visually-hidden">图像处理与机器视觉</h1>
+    <p id="graph-help" class="visually-hidden">
+      悬停高亮节点所在分支，点按可固定高亮，点击空白或按 Esc 取消。
+      拖动节点可重新摆放，按住 Shift 拖动可移动整个分支。拖动空白处或按方向键平移，
+      滚轮、双指或加减键缩放。方括号键可逐个切换高亮节点，按零键恢复全图视角。
+    </p>
+    <canvas id="graph" tabindex="0" role="img"
+      aria-label="图像处理与机器视觉知识图谱，包含 18 个一级分支、共 50 个分类和 132 个知识点"
+      aria-describedby="graph-help">图像处理与机器视觉课程知识图谱。</canvas>
+    <button id="reset-layout" class="reset-layout" type="button" hidden>恢复原布局</button>
+  </main>
+
+  <script>
+    // Excel row number, parent row number, original label, x, y, and Excel node type.
+    const rows = [
+      [0, null, "图像处理与机器视觉", 1180, 830, "课程"],
+      [3, 0, "图像分析基础", 1180, 564, "分类"],
+      [4, 3, "图像信号表示", 1147, 312, "知识点"],
+      [5, 3, "基本图像运算", 1213, 312, "知识点"],
+      [6, 0, "图像变换", 1305, 581, "分类"],
+      [7, 6, "二维傅里叶变换", 1267, 316, "知识点"],
+      [8, 6, "离散余弦变换", 1292, 319, "知识点"],
+      [9, 6, "积分变换", 1317, 322, "知识点"],
+      [10, 6, "连续傅里叶变换", 1342, 326, "知识点"],
+      [11, 6, "离散傅里叶变换", 1367, 331, "知识点"],
+      [12, 6, "快速傅里叶变换", 1391, 336, "知识点"],
+      [13, 6, "二维离散傅里叶变换", 1415, 343, "知识点"],
+      [14, 6, "正交变换", 1439, 349, "知识点"],
+      [15, 6, "其他正交变换", 1488, 414, "分类"],
+      [16, 15, "沃尔什变换", 1539, 265, "分类"],
+      [17, 16, "正变换和正向变换核", 1585, 156, "知识点"],
+      [18, 16, "反变换和反向变换核", 1623, 170, "知识点"],
+      [19, 15, "哈达玛变换", 1613, 246, "知识点"],
+      [20, 15, "离散余弦变换", 1617, 296, "分类"],
+      [21, 20, "DCT变换是DFT变换的一种特殊形式", 1695, 200, "知识点"],
+      [22, 15, "小波变换", 1678, 276, "知识点"],
+      [23, 0, "图像增强恢复", 1414, 630, "分类"],
+      [24, 23, "图像增强技术", 1611, 425, "知识点"],
+      [25, 23, "图像恢复技术", 1660, 457, "知识点"],
+      [26, 0, "图像边缘检测", 1485, 693, "分类"],
+      [27, 26, "图像边缘检测法", 1698, 487, "知识点"],
+      [28, 26, "正交梯度法", 1715, 502, "知识点"],
+      [29, 26, "Roberts梯度算子法", 1730, 517, "知识点"],
+      [30, 26, "平滑梯度算子法", 1745, 532, "知识点"],
+      [31, 26, "方向梯度法", 1760, 548, "知识点"],
+      [32, 26, "平均差分方向梯度", 1773, 564, "知识点"],
+      [33, 26, "二阶导数算子", 1786, 581, "知识点"],
+      [34, 26, "Laplacian算子法", 1798, 598, "知识点"],
+      [35, 26, "log算子", 1809, 615, "知识点"],
+      [36, 26, "canny算子", 1819, 632, "知识点"],
+      [37, 26, "Hough变换", 1828, 650, "知识点"],
+      [38, 0, "图像分割", 1530, 785, "分类"],
+      [39, 38, "阈值分割算法", 1839, 675, "知识点"],
+      [40, 38, "区域生长方法", 1847, 694, "知识点"],
+      [41, 38, "数学形态学", 1853, 712, "知识点"],
+      [42, 38, "基于阈值的分割", 1809, 767, "分类"],
+      [43, 42, "直方图法", 2055, 703, "知识点"],
+      [44, 42, "最佳阈值法", 2061, 729, "知识点"],
+      [45, 42, "均值迭代法", 2065, 755, "知识点"],
+      [46, 42, "类间方差法", 2069, 781, "知识点"],
+      [47, 38, "基于分水岭的分割", 1871, 812, "知识点"],
+      [48, 0, "智能视频处理", 1533, 859, "分类"],
+      [49, 48, "智能视频背景", 1871, 839, "知识点"],
+      [50, 48, "视频多目标跟踪", 1870, 858, "知识点"],
+      [51, 48, "监控环境下视频图像增强", 1868, 877, "知识点"],
+      [52, 48, "智能安防监控系统", 1865, 897, "知识点"],
+      [53, 48, "视频单目标跟踪", 1861, 916, "知识点"],
+      [54, 48, "人体骨骼关键点检测", 1857, 935, "知识点"],
+      [55, 0, "计算机视觉高层感知", 1516, 917, "分类"],
+      [56, 55, "语义分割简介", 1833, 999, "知识点"],
+      [57, 0, "基于深度学习", 1485, 966, "分类"],
+      [58, 57, "目标检测算法", 1791, 1073, "知识点"],
+      [59, 57, "语义分割方法", 1757, 1115, "知识点"],
+      [60, 0, "图像基本处理", 1443, 1009, "分类"],
+      [61, 60, "图像增强恢复", 1720, 1154, "知识点"],
+      [62, 60, "边缘检测方法", 1691, 1179, "知识点"],
+      [63, 60, "图像分割技术", 1661, 1202, "知识点"],
+      [64, 0, "图像识别", 1389, 1045, "分类"],
+      [65, 64, "纹理分析手段", 1622, 1229, "知识点"],
+      [66, 64, "目标检测算法1", 1587, 1249, "知识点"],
+      [67, 64, "语义分割方法1", 1551, 1267, "知识点"],
+      [68, 0, "图像与视觉系统", 1300, 1080, "分类"],
+      [69, 68, "视觉系统", 1484, 1248, "分类"],
+      [70, 69, "视觉系统的基本构造", 1606, 1417, "知识点"],
+      [71, 68, "光度学和色度学原理", 1458, 1258, "分类"],
+      [72, 71, "单色视觉模型与彩色视觉模型", 1569, 1431, "知识点"],
+      [73, 68, "亮度和颜色感觉的视觉特性", 1406, 1275, "分类"],
+      [74, 73, "三原色理论", 1535, 1443, "知识点"],
+      [75, 73, "rgb颜色模型", 1502, 1453, "知识点"],
+      [76, 73, "hsi颜色模型", 1446, 1424, "分类"],
+      [77, 76, "马赫带效应与色条对比效应", 1494, 1530, "知识点"],
+      [78, 68, "视觉的空间频率特性", 1354, 1288, "分类"],
+      [79, 78, "感受野的概念", 1423, 1473, "知识点"],
+      [80, 68, "视觉的时间特性", 1314, 1296, "分类"],
+      [81, 80, "视觉惰性", 1386, 1480, "知识点"],
+      [82, 80, "视野与视觉的关系", 1349, 1486, "知识点"],
+      [83, 0, "图像信号分析基础", 1093, 1088, "分类"],
+      [84, 83, "图像信号的数学表示", 1216, 1305, "分类"],
+      [85, 84, "图像分辨率", 1302, 1492, "知识点"],
+      [86, 84, "图像灰度级", 1268, 1495, "知识点"],
+      [87, 84, "像素之间的关系", 1195, 1456, "分类"],
+      [88, 87, "相邻性", 1239, 1567, "知识点"],
+      [89, 87, "连通性", 1198, 1569, "知识点"],
+      [90, 87, "距离", 1157, 1569, "知识点"],
+      [91, 83, "图像的运算", 1089, 1301, "分类"],
+      [92, 91, "算数和逻辑运算", 1060, 1450, "分类"],
+      [93, 92, "算术运算", 1117, 1567, "知识点"],
+      [94, 92, "邻域运算", 1078, 1565, "知识点"],
+      [95, 92, "边界的链码表示", 1039, 1561, "知识点"],
+      [96, 92, "边界的形状数表示", 1000, 1556, "知识点"],
+      [97, 92, "边界的链码跟踪", 961, 1550, "知识点"],
+      [98, 83, "线性系统", 988, 1284, "分类"],
+      [99, 98, "线性系统的性质", 958, 1434, "分类"],
+      [100, 99, "叠加原理与齐次原理", 919, 1542, "知识点"],
+      [101, 98, "线性平移不变系统", 906, 1466, "知识点"],
+      [102, 98, "二维线性平移不变系统的频率响应", 873, 1457, "知识点"],
+      [103, 83, "图像的卷积计算", 869, 1245, "分类"],
+      [104, 103, "卷积积分", 844, 1403, "分类"],
+      [105, 104, "翻转，平移，相乘，求和", 803, 1513, "知识点"],
+      [106, 104, "对位相乘求和", 765, 1500, "知识点"],
+      [107, 103, "二维卷积", 773, 1424, "知识点"],
+      [108, 103, "离散二维卷积的矩阵运算", 743, 1412, "知识点"],
+      [109, 103, "卷基于滤波", 714, 1350, "分类"],
+      [110, 109, "平滑", 664, 1459, "知识点"],
+      [111, 109, "边缘增强", 630, 1443, "知识点"],
+      [112, 109, "去卷积", 597, 1426, "知识点"],
+      [113, 0, "图像增强和恢复", 859, 943, "分类"],
+      [114, 113, "图像增强原理", 692, 1135, "分类"],
+      [115, 114, "空域法", 572, 1259, "分类"],
+      [116, 115, "点处理", 537, 1390, "分类"],
+      [117, 116, "灰度变换", 474, 1472, "知识点"],
+      [118, 116, "直方图修正", 438, 1449, "知识点"],
+      [119, 115, "邻域处理", 475, 1346, "分类"],
+      [120, 119, "图像平滑", 403, 1424, "知识点"],
+      [121, 119, "图像锐化", 369, 1399, "知识点"],
+      [122, 115, "彩色增强", 407, 1288, "分类"],
+      [123, 122, "伪色彩增强", 338, 1372, "知识点"],
+      [124, 122, "假色彩增强", 309, 1346, "知识点"],
+      [125, 122, "真色彩增强", 281, 1318, "知识点"],
+      [126, 114, "频域法", 466, 1155, "分类"],
+      [127, 126, "低通滤波法", 359, 1238, "知识点"],
+      [128, 126, "高通锐化法", 338, 1213, "知识点"],
+      [129, 126, "同态增析法", 318, 1188, "知识点"],
+      [130, 113, "图像增强的直方图方法", 602, 1027, "分类"],
+      [131, 130, "直方图的映射变换", 384, 1130, "知识点"],
+      [132, 130, "直方图均衡化", 369, 1106, "知识点"],
+      [133, 130, "连续灰度的直方图", 355, 1082, "知识点"],
+      [134, 113, "图像平滑", 565, 947, "分类"],
+      [135, 134, "空域平滑法", 379, 1007, "分类"],
+      [136, 135, "局部平均法", 254, 1081, "知识点"],
+      [137, 135, "加权平均法", 241, 1053, "知识点"],
+      [138, 135, "模板法", 230, 1024, "知识点"],
+      [139, 135, "多帧图像平均法", 220, 996, "知识点"],
+      [140, 134, "频域平滑法", 305, 954, "知识点"],
+      [141, 134, "中值滤波法", 299, 929, "知识点"],
+      [142, 113, "图像锐化", 548, 873, "分类"],
+      [143, 142, "空域锐化法", 294, 903, "知识点"],
+      [144, 142, "频域锐化法", 291, 876, "知识点"],
+      [145, 113, "同态滤波", 489, 846, "知识点"],
+      [146, 113, "图像复原", 489, 827, "知识点"],
+      [147, 0, "数字形态学图像处理", 834, 771, "分类"],
+      [148, 147, "结构元素", 490, 801, "知识点"],
+      [149, 147, "数学形态学的应用", 492, 782, "知识点"],
+      [150, 147, "集合论", 495, 763, "知识点"],
+      [151, 147, "二值腐蚀", 499, 744, "知识点"],
+      [152, 147, "二值膨胀", 503, 725, "知识点"],
+      [153, 147, "开运算", 509, 706, "知识点"],
+      [154, 147, "开操作和闭操作", 516, 688, "知识点"],
+      [155, 147, "击中或击不中变换", 523, 670, "知识点"],
+      [156, 147, "形态学算法", 531, 651, "知识点"],
+      [157, 147, "灰度图像开闭操作", 541, 634, "知识点"],
+      [158, 0, "纹理分析", 895, 672, "分类"],
+      [159, 158, "纹理分析的概念与方法", 555, 610, "知识点"],
+      [160, 158, "基于灰度共生矩阵的纹理分析", 640, 579, "分类"],
+      [161, 160, "元素值的离散性", 389, 523, "知识点"],
+      [162, 160, "主对角线元素的作用", 405, 500, "知识点"],
+      [163, 160, "分形", 422, 478, "知识点"],
+      [164, 160, "自相关函数", 441, 457, "知识点"],
+      [165, 160, "局部二值模式", 461, 435, "知识点"],
+      [166, 158, "基于模型的纹理分析", 684, 533, "分类"],
+      [167, 166, "Markov随机场", 484, 413, "知识点"],
+      [168, 158, "信号处理方法", 718, 503, "分类"],
+      [169, 168, "空域滤波", 508, 391, "知识点"],
+      [170, 168, "Fourier变换特征", 532, 371, "知识点"],
+      [171, 168, "Gabor变换与小波变换", 557, 352, "知识点"],
+      [172, 158, "不变性纹理分析", 716, 446, "知识点"],
+      [173, 0, "计算机视觉的高层感知", 977, 612, "分类"],
+      [174, 173, "计算机视觉理论", 746, 427, "知识点"],
+      [175, 173, "计算机视觉系统模型", 771, 412, "知识点"],
+      [176, 173, "视觉注意", 798, 398, "知识点"],
+      [177, 173, "图像分类和识别", 826, 385, "知识点"],
+      [178, 0, "深度学习中的目标检测", 1040, 585, "分类"],
+      [179, 178, "目标检测介绍", 868, 368, "知识点"],
+      [180, 178, "卷积神经网络", 907, 354, "知识点"],
+      [181, 178, "热门深度学习方法", 948, 342, "知识点"],
+      [182, 0, "基于深度学习的语义分割", 1108, 569, "分类"],
+      [183, 182, "语义分割", 1009, 328, "知识点"],
+      [184, 182, "深度学习在语义分割中的应用", 1073, 318, "知识点"],
+    ];
+
+    const reference = { width: 2360, height: 1660, centerX: 1180 };
+    const branchStyles = new Map([
+      [3, { fill: "#e2a2c8", rim: "#c98aaf", line: "#cc89b1" }],
+      [6, { fill: "#ecab94", rim: "#ce917d", line: "#dca08c" }],
+      [23, { fill: "#93c7a6", rim: "#72ae8b", line: "#81b697" }],
+      [26, { fill: "#89c8d2", rim: "#6eafbc", line: "#79b7c5" }],
+      [38, { fill: "#9cc3e9", rim: "#7da9d3", line: "#8ab5df" }],
+      [48, { fill: "#a6b3ee", rim: "#8898d9", line: "#94a4e3" }],
+      [55, { fill: "#ddade0", rim: "#bc8ac4", line: "#c996d2" }],
+      [57, { fill: "#e9b78e", rim: "#cb986c", line: "#d7a275" }],
+      [60, { fill: "#b1ca91", rim: "#8fa970", line: "#9fb87e" }],
+      [64, { fill: "#8ecac2", rim: "#70aca3", line: "#7db9b0" }],
+      [68, { fill: "#a3bfe7", rim: "#829fca", line: "#8eaed6" }],
+      [83, { fill: "#c0b1e7", rim: "#a192cd", line: "#ac9cd6" }],
+      [113, { fill: "#e3a7ad", rim: "#c58a91", line: "#d3959c" }],
+      [147, { fill: "#e4c68f", rim: "#c3a970", line: "#d0b37c" }],
+      [158, { fill: "#9ec8a0", rim: "#7da77f", line: "#8fb891" }],
+      [173, { fill: "#9bcbd7", rim: "#7fa9b5", line: "#8ab8c4" }],
+      [178, { fill: "#a7b5e7", rim: "#8798c9", line: "#95a3d6" }],
+      [182, { fill: "#cbb1e0", rim: "#ad90c4", line: "#b69bd0" }],
+    ]);
+
+    const graph = new Map();
+    for (const [id, parentId, label, x, y, kind] of rows) {
+      const parent = graph.get(parentId);
+      const level = parent ? parent.level + 1 : 0;
+      const style = level === 1 ? branchStyles.get(id) : parent?.style;
+      const node = { id, parent, label, x, y, kind, level, style, children: [] };
+      graph.set(id, node);
+      parent?.children.push(node);
+    }
+
+    const canvas = document.querySelector("#graph");
+    const ctx = canvas.getContext("2d");
+    const resetLayoutButton = document.querySelector("#reset-layout");
+    const fontFamily = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", "Heiti SC", sans-serif';
+    const viewport = { width: 0, height: 0, pixelRatio: 1, fit: 1 };
+    const view = { zoom: 1, x: 0, y: 0 };
+    const pointers = new Map();
+    let hoveredNode = null;
+    let pinnedNode = null;
+    let dragMoved = false;
+    let dragTargets = [];
+    let layoutDirty = false;
+    let frame = 0;
+
+    function drawEdge(node, emphasized) {
+      const from = node.parent;
+      const origin = from.parent || from;
+      const dx = node.x - from.x;
+      const dy = node.y - from.y;
+      const length = Math.hypot(dx, dy);
+      const outwardX = from.x - origin.x;
+      const outwardY = from.y - origin.y;
+      const outwardLength = Math.hypot(outwardX, outwardY) || length || 1;
+      const bend = node.level === 1 ? 0.045 : 0;
+      const controlX = from.x + dx * 0.28 + (outwardX / outwardLength) * length * 0.22 + dy * bend;
+      const controlY = from.y + dy * 0.28 + (outwardY / outwardLength) * length * 0.22 - dx * bend;
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.bezierCurveTo(
+        controlX, controlY,
+        node.x - dx * 0.30 + dy * bend, node.y - dy * 0.30 - dx * bend,
+        node.x, node.y,
+      );
+      ctx.strokeStyle = node.style.line;
+      ctx.globalAlpha = emphasized ? 0.47 : 0.055;
+      ctx.lineWidth = node.level === 1 ? 3.7 : 3;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function nodeRadius(node) {
+      return [50, 22, 13.4, 10.5, 9.5, 8.5][node.level];
+    }
+
+    function drawNode(node) {
+      const { x, y, level, style } = node;
+      const radius = nodeRadius(node);
+      ctx.beginPath();
+      if (level === 1) {
+        ctx.roundRect(x - radius, y - radius, radius * 2, radius * 2, 10);
+      } else {
+        ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = style?.fill || "#6489e5";
+      ctx.fill();
+      ctx.strokeStyle = style?.rim || "#6989df";
+      ctx.lineWidth = level === 1 ? 2.4 : node.kind === "分类" ? 1.7 : 1.4;
+      ctx.stroke();
+    }
+
+    function drawCourseTitle(node) {
+      ctx.textAlign = "center";
+      ctx.font = `900 44px ${fontFamily}`;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#809de0";
+      ctx.lineWidth = 3.8;
+      ctx.fillStyle = "#ffffff";
+      const lines = ["图像处理与", "机器视觉"];
+      for (const [index, line] of lines.entries()) {
+        const y = node.y - 21 + index * 44;
+        ctx.strokeText(line, node.x, y);
+        ctx.fillText(line, node.x, y);
+      }
+    }
+
+    function labelFont(node) {
+      return `${node.level === 1 ? 700 : 400} 18px ${fontFamily}`;
+    }
+
+    const labelNodes = [...graph.values()].filter(node => node.parent).sort((a, b) => a.level - b.level);
+    const labelWidths = new Map(labelNodes.map(node => {
+      ctx.font = labelFont(node);
+      return [node, ctx.measureText(node.label).width + 4];
+    }));
+
+    function placeLabels() {
+      const placed = new Map();
+      const occupied = [];
+      for (const node of graph.values()) {
+        const radius = nodeRadius(node);
+        const halfWidth = node.parent ? radius + 1 : 116;
+        occupied.push({ node, left: node.x - halfWidth, right: node.x + halfWidth,
+          top: node.y - radius, bottom: node.y + radius });
+      }
+
+      for (const node of labelNodes) {
+        const width = labelWidths.get(node);
+        const gap = nodeRadius(node) + 8;
+        const onLeft = node.x < reference.centerX;
+        const sides = onLeft ? [-1, 1] : [1, -1];
+        const candidates = [];
+        if (node.level === 1 && node.label.length <= 6) candidates.push([node.x, node.y, "center"]);
+        for (const side of sides) candidates.push([node.x + gap * side, node.y, side < 0 ? "right" : "left"]);
+        for (let offset = 22; offset <= 110; offset += 22) {
+          for (const dy of [-offset, offset]) {
+            candidates.push([node.x, node.y + dy, "center"]);
+            for (const side of sides) {
+              candidates.push([node.x + gap * side, node.y + dy, side < 0 ? "right" : "left"]);
+            }
+          }
+        }
+        const positions = candidates.map(([x, y, align]) => {
+          const left = x - (align === "center" ? width / 2 : align === "right" ? width : 0);
+          return { x, y, align, left, right: left + width, top: y - 11, bottom: y + 11 };
+        });
+        const fits = box => occupied.every(other => other.node === node || box.right <= other.left ||
+          box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom);
+        const position = positions.find(box =>
+          box.left >= 8 && box.right <= reference.width - 8 &&
+          box.top >= 8 && box.bottom <= reference.height - 8 && fits(box),
+        ) || positions.find(fits) || positions[0];
+        placed.set(node, position);
+        occupied.push(position);
+      }
+      return placed;
+    }
+
+    let labelPositions = placeLabels();
+
+    function drawLabel(node) {
+      const { x, y, align, left, right } = labelPositions.get(node);
+      if (Math.abs(y - node.y) > 22) {
+        const side = Math.sign(y - node.y);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y + side * (nodeRadius(node) + 2));
+        ctx.lineTo(Math.max(left + 5, Math.min(right - 5, node.x)), y - side * 12);
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = "#78859a";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.textAlign = align;
+      ctx.font = labelFont(node);
+      ctx.fillStyle = "#232933";
+      ctx.fillText(node.label, x, y);
+    }
+
+    function draw() {
+      frame = 0;
+      if (layoutDirty) {
+        labelPositions = placeLabels();
+        layoutDirty = false;
+      }
+      const { pixelRatio, width, height, fit } = viewport;
+      const scale = fit * view.zoom;
+
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate(width / 2 + view.x, height / 2 + view.y);
+      ctx.scale(scale, scale);
+      ctx.translate(-reference.width / 2, -reference.height / 2);
+
+      const focus = hoveredNode || pinnedNode;
+      const highlighted = focus ? focusBranch(focus) : null;
+      const isEmphasized = node => !highlighted || highlighted.has(node);
+      for (const node of graph.values()) {
+        if (node.parent) drawEdge(node, isEmphasized(node) && isEmphasized(node.parent));
+      }
+      for (const node of graph.values()) {
+        ctx.globalAlpha = isEmphasized(node) ? 1 : 0.11;
+        drawNode(node);
+      }
+      ctx.textBaseline = "middle";
+      for (const node of graph.values()) {
+        if (!node.parent) continue;
+        ctx.globalAlpha = isEmphasized(node) ? 1 : 0.085;
+        drawLabel(node);
+      }
+      ctx.globalAlpha = 1;
+      drawCourseTitle(graph.get(0));
+    }
+
+    function scheduleDraw() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      viewport.width = canvas.clientWidth;
+      viewport.height = canvas.clientHeight;
+      viewport.pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+      viewport.fit = Math.min(viewport.width / reference.width, viewport.height / reference.height);
+      canvas.width = Math.round(viewport.width * viewport.pixelRatio);
+      canvas.height = Math.round(viewport.height * viewport.pixelRatio);
+      scheduleDraw();
+    }
+
+    function zoomAt(x, y, factor) {
+      const next = Math.max(0.75, Math.min(7, view.zoom * factor));
+      const change = next / view.zoom;
+      const offsetX = x - viewport.width / 2;
+      const offsetY = y - viewport.height / 2;
+      view.x = offsetX - (offsetX - view.x) * change;
+      view.y = offsetY - (offsetY - view.y) * change;
+      view.zoom = next;
+      hoveredNode = null;
+      scheduleDraw();
+    }
+
+    function resetView() {
+      Object.assign(view, { zoom: 1, x: 0, y: 0 });
+      hoveredNode = null;
+      pinnedNode = null;
+      canvas.classList.remove("is-over-node");
+      scheduleDraw();
+    }
+
+    function resetLayout() {
+      for (const [id, , , x, y] of rows) Object.assign(graph.get(id), { x, y });
+      layoutDirty = true;
+      resetLayoutButton.hidden = true;
+      resetView();
+      canvas.focus({ preventScroll: true });
+    }
+
+    function branchNodes(node) {
+      return [node, ...node.children.flatMap(branchNodes)];
+    }
+
+    function focusBranch(node) {
+      const branch = new Set(branchNodes(node));
+      for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) branch.add(ancestor);
+      return branch;
+    }
+
+    function nodeAt(x, y) {
+      const scale = viewport.fit * view.zoom;
+      if (scale <= 0) return null;
+      const graphX = (x - viewport.width / 2 - view.x) / scale + reference.width / 2;
+      const graphY = (y - viewport.height / 2 - view.y) / scale + reference.height / 2;
+      let nearestNode = null;
+      let bestDistance = Infinity;
+      for (const node of graph.values()) {
+        const distance = Math.hypot(node.x - graphX, node.y - graphY);
+        if (distance <= Math.max(nodeRadius(node) + 3, 8 / scale) && distance < bestDistance) {
+          nearestNode = node;
+          bestDistance = distance;
+        }
+      }
+      if (nearestNode) return nearestNode;
+      for (const [node, { left, right, top, bottom }] of labelPositions) {
+        if (graphX >= left && graphX <= right && graphY >= top && graphY <= bottom) return node;
+      }
+      return null;
+    }
+
+    function trackHover(x, y) {
+      const next = nodeAt(x, y);
+      canvas.classList.toggle("is-over-node", Boolean(next));
+      if (hoveredNode === next) return;
+      hoveredNode = next;
+      scheduleDraw();
+    }
+
+    function pinNode(node) {
+      pinnedNode = node;
+      hoveredNode = null;
+      scheduleDraw();
+    }
+
+    function pinch() {
+      const [a, b] = pointers.values();
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(b.x - a.x, b.y - a.y) };
+    }
+
+    canvas.addEventListener("wheel", event => {
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.height : 1;
+      zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * unit * 0.002));
+    }, { passive: false });
+
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      if (!pointers.size) {
+        dragMoved = false;
+        const node = nodeAt(event.clientX, event.clientY);
+        dragTargets = node ? (event.shiftKey ? branchNodes(node) : [node]) : [];
+      }
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size > 1) {
+        dragMoved = true;
+        dragTargets = [];
+      }
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", event => {
+      const point = { x: event.clientX, y: event.clientY };
+      const previous = pointers.get(event.pointerId);
+      if (!previous) {
+        if (!pointers.size && event.pointerType === "mouse") trackHover(point.x, point.y);
+        return;
+      }
+      if (!dragMoved && Math.hypot(point.x - previous.x, point.y - previous.y) < 5) return;
+      dragMoved = true;
+      canvas.classList.add("is-dragging");
+      const before = pointers.size >= 2 ? pinch() : null;
+      pointers.set(event.pointerId, point);
+      if (before) {
+        const after = pinch();
+        if (before.distance > 0 && after.distance > 0) {
+          zoomAt(before.x, before.y, after.distance / before.distance);
+        }
+        view.x += after.x - before.x;
+        view.y += after.y - before.y;
+      } else {
+        const dx = point.x - previous.x;
+        const dy = point.y - previous.y;
+        const scale = viewport.fit * view.zoom;
+        if (dragTargets.length && scale > 0) {
+          for (const node of dragTargets) {
+            node.x += dx / scale;
+            node.y += dy / scale;
+          }
+          layoutDirty = true;
+          resetLayoutButton.hidden = false;
+        } else {
+          view.x += dx;
+          view.y += dy;
+        }
+      }
+      hoveredNode = null;
+      scheduleDraw();
+    });
+
+    function endPointer(event) {
+      pointers.delete(event.pointerId);
+      if (!pointers.size) {
+        canvas.classList.remove("is-dragging");
+        dragTargets = [];
+      }
+    }
+
+    canvas.addEventListener("pointerup", event => {
+      const wasTracked = pointers.has(event.pointerId);
+      endPointer(event);
+      if (!wasTracked || pointers.size) return;
+      if (dragMoved) {
+        if (event.pointerType === "mouse") trackHover(event.clientX, event.clientY);
+        return;
+      }
+      const node = nodeAt(event.clientX, event.clientY);
+      pinNode(node === pinnedNode ? null : node);
+    });
+    canvas.addEventListener("pointercancel", endPointer);
+    canvas.addEventListener("lostpointercapture", endPointer);
+    canvas.addEventListener("pointerleave", () => {
+      hoveredNode = null;
+      canvas.classList.remove("is-over-node");
+      scheduleDraw();
+    });
+    canvas.addEventListener("dblclick", resetView);
+
+    canvas.addEventListener("keydown", event => {
+      const directions = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+      const direction = directions[event.key];
+      if (direction) {
+        view.x += direction[0];
+        view.y += direction[1];
+        scheduleDraw();
+      } else if (event.key === "+" || event.key === "=" || event.key === "-") {
+        zoomAt(viewport.width / 2, viewport.height / 2, event.key === "-" ? 1 / 1.2 : 1.2);
+      } else if (event.key === "0" || event.key === "Home") {
+        resetView();
+      } else if (event.key === "[" || event.key === "]") {
+        const nodes = [...graph.values()];
+        const current = nodes.indexOf(hoveredNode || pinnedNode || graph.get(0));
+        const step = event.key === "]" ? 1 : -1;
+        pinNode(nodes[(current + step + nodes.length) % nodes.length]);
+      } else {
+        return;
+      }
+      event.preventDefault();
+    });
+
+    resetLayoutButton.addEventListener("click", resetLayout);
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape" && (pinnedNode || hoveredNode)) pinNode(null);
+    });
+    window.addEventListener("resize", resize);
+    resize();
+  </script>
+</body>
+</html>
